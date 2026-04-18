@@ -1,20 +1,22 @@
 // Desenvolvido por: Alessandro João Brassanini
 // Atualizado por: Maikon Liniker Araujo de Souza
-// Data de desenvolvimento: 04 de Dezembro de 2023
-// Data de atualização: 11 de Novembro de 2025
-// Data de atualização: 16 de Abril de 2026
+// Datas:
+// - 04/12/2023 (criação)
+// - 11/11/2025 (atualização)
+// - 16/04/2026 (última atualização)
 
 /*
-Melhorias:
-01 - Mudança no tamanho de 5x5 para 20x20
-02 - Troca dos emojis de jogador, parede e saida
-03 - Recursos de som
-04 - Contador de passos e movimentos
-05 - Sistema de pontos
-06 - Armadilhas
-07 - Uso de procedimentos e funções
-08 - Coordenadas do jogador
-09 - Cores no jogo
+==================== MELHORIAS IMPLEMENTADAS ====================
+01 - Labirinto expandido de 5x5 para 20x20
+02 - Substituição de símbolos por caracteres mais visuais
+03 - Adição de efeitos sonoros
+04 - Contador de movimentos e passos
+05 - Sistema de pontuação
+06 - Inclusão de armadilhas (buracos)
+07 - Uso de funções para organização do código
+08 - Exibição de coordenadas do jogador
+09 - Uso de cores no terminal
+================================================================
 */
 
 #include <stdio.h>
@@ -22,8 +24,10 @@ Melhorias:
 #include <ctype.h>
 #include <windows.h>
 
+// Tamanho do labirinto (20x20)
 #define N 20
 
+// Definição de cores no console (Windows)
 #define COR_PADRAO 7
 #define COR_JOGADOR 14
 #define COR_PAREDE 12
@@ -31,7 +35,12 @@ Melhorias:
 #define COR_BURACO 9
 #define COR_TEXTO 1
 
-// Exibe o labirinto com cores
+/*
+=========================================================
+FUNÇÃO: mostrarLabirinto
+OBJETIVO: Exibir o labirinto com cores e símbolos
+=========================================================
+*/
 void mostrarLabirinto(int labirinto[N][N], int x, int y)
 {
     HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -40,32 +49,37 @@ void mostrarLabirinto(int labirinto[N][N], int x, int y)
     {
         for (int j = 0; j < N; j++)
         {
+            // Jogador
             if (i == x && j == y)
             {
                 SetConsoleTextAttribute(hConsole, COR_JOGADOR);
                 printf("@ ");
             }
+            // Parede
             else if (labirinto[i][j] == 1)
             {
                 SetConsoleTextAttribute(hConsole, COR_PAREDE);
                 printf("x ");
             }
+            // Saída verdadeira
             else if (labirinto[i][j] == -1)
             {
                 SetConsoleTextAttribute(hConsole, COR_SAIDA);
                 printf("O ");
             }
+            // Buraco (armadilha)
             else if (labirinto[i][j] == -2)
             {
                 SetConsoleTextAttribute(hConsole, COR_BURACO);
                 printf("# ");
             }
+            // Saída falsa
             else if (labirinto[i][j] == -3)
-           {
-             SetConsoleTextAttribute(hConsole, 10); // roxo
-             printf("X ");
-           }
-
+            {
+                SetConsoleTextAttribute(hConsole, 10); // cor destacada
+                printf("X ");
+            }
+            // Caminho livre
             else
             {
                 SetConsoleTextAttribute(hConsole, COR_PADRAO);
@@ -75,22 +89,44 @@ void mostrarLabirinto(int labirinto[N][N], int x, int y)
         printf("\n");
     }
 
+    // Restaura cor padrão
     SetConsoleTextAttribute(hConsole, COR_PADRAO);
 }
 
-// Valida o movimento (1=caminho, 0=parede, -1=buraco)
+/*
+=========================================================
+FUNÇÃO: validarMovimento
+OBJETIVO: Verificar se o jogador pode se mover
+RETORNO:
+  1  -> movimento válido
+  0  -> parede ou fora do mapa
+ -1  -> buraco (armadilha)
+=========================================================
+*/
 int validarMovimento(int labirinto[N][N], int novoX, int novoY)
 {
+    // Fora dos limites
     if (novoX < 0 || novoX >= N || novoY < 0 || novoY >= N)
-        return 0; // fora do mapa
+        return 0;
+
+    // Parede
     if (labirinto[novoX][novoY] == 1)
-        return 0; // parede
+        return 0;
+
+    // Buraco
     if (labirinto[novoX][novoY] == -2)
-        return -1; // buraco
-    return 1; // movimento válido
+        return -1;
+
+    // Movimento permitido
+    return 1;
 }
 
-// Exibe informações do jogador
+/*
+=========================================================
+FUNÇÃO: mostrarInfo
+OBJETIVO: Mostrar HUD (informações do jogador)
+=========================================================
+*/
 void mostrarInfo(int movimentos, int pontos, int x, int y)
 {
     printf("=== Jogo do Labirinto 10x10 ===\n");
@@ -100,97 +136,132 @@ void mostrarInfo(int movimentos, int pontos, int x, int y)
            movimentos, pontos, x + 1, y + 1);
 }
 
-// Efeitos sonoros
+/*
+=========================================================
+FUNÇÃO: tocarSom
+OBJETIVO: Reproduzir efeitos sonoros do jogo
+TIPOS:
+1 - Movimento válido
+2 - Erro (parede)
+3 - Vitória simples
+4 - Vitória perfeita (melodia estilo "tema da vitória")
+5 - Armadilha
+=========================================================
+*/
 void tocarSom(int tipo)
 {
     switch (tipo)
     {
-    case 1: Beep(750, 100); break; // válido
-    case 2: Beep(400, 300); break; // parede
-    case 3: // vitória
-        Beep(1000, 300); Beep(1500, 300); Beep(2000, 400);
+    case 1:
+        Beep(750, 100);
         break;
-   case 4: // bônus vitória estilo Ayrton Senna
-{
-    // Frequências aproximadas do Tema da Vitória
-    int notas[] = {
-        659, 659, 698, 784,
-        784, 698, 659, 587,
-        523, 523, 587, 659,
-        659, 587, 587
-    };
 
-    int duracao[] = {
-        200, 200, 200, 300,
-        200, 200, 200, 300,
-        200, 200, 200, 300,
-        200, 200, 400
-    };
+    case 2:
+        Beep(400, 300);
+        break;
 
-    int tamanho = sizeof(notas) / sizeof(notas[0]);
+    case 3: // vitória simples
+        Beep(1000, 300);
+        Beep(1500, 300);
+        Beep(2000, 400);
+        break;
 
-    for (int i = 0; i < tamanho; i++) {
-        Beep(notas[i], duracao[i]);
-        Sleep(50);
+    case 4: // melodia especial
+    {
+        int notas[] = {
+            659, 659, 698, 784,
+            784, 698, 659, 587,
+            523, 523, 587, 659,
+            659, 587, 587
+        };
+
+        int duracao[] = {
+            200, 200, 200, 300,
+            200, 200, 200, 300,
+            200, 200, 200, 300,
+            200, 200, 400
+        };
+
+        int tamanho = sizeof(notas) / sizeof(notas[0]);
+
+        for (int i = 0; i < tamanho; i++) {
+            Beep(notas[i], duracao[i]);
+            Sleep(50);
+        }
+
+        break;
     }
 
-    break;
-}
     case 5: // armadilha
-        Beep(600, 200); Beep(300, 200);
+        Beep(600, 200);
+        Beep(300, 200);
         break;
     }
 }
+
+/*
+=========================================================
+FUNÇÃO PRINCIPAL
+=========================================================
+*/
 int main()
 {
-int labirinto[N][N] =
-{
-    {0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
-    {1,0,0,0,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1},
-    {1,1,1,0,1,0,1,1,0,1,-2,0,1,0,1,0,1,1,0,1},
-    {1,0,0,0,1,0,1,-2,0,0,0,0,1,0,0,0,1,0,0,1},
-    {1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,1},
-    {1,0,0,0,0,0,0,0,-2,0,1,0,0,0,1,0,1,0,0,0},
-    {1,1,1,1,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,0},
-    {1,0,0,0,0,0,1,0,1,0,0,0,1,0,1,0,0,0,1,0},
-    {1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,0,1,0},
-    {1,0,1,-2,0,0,1,0,0,0,1,0,0,0,0,-2,1,0,1,0},
-    {1,0,1,1,1,0,1,1,1,0,1,1,1,1,0,1,1,0,1,0},
-    {1,0,0,0,1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0},
-    {1,1,1,0,1,1,1,0,1,1,1,-2,0,1,1,1,1,0,1,0},
-    {1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0},
-    {1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,1,1},
-    {1,0,1,0,0,0,0,0,1,0,1,0,1,-2,1,0,0,0,0,-3},
-    {1,0,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,1,0,1},
-    {1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,1,0,1},
-    {1,1,1,1,1,0,1,0,1,1,1,1,1,1,1,1,0,1,0,1},
-    {1,1,1,1,1,0,0,0,0,0,0,-2,0,0,0,0,0,0,0,-1}
-};
+    // Mapa do labirinto
+    // 0 = caminho
+    // 1 = parede
+    // -1 = saída verdadeira
+    // -2 = buraco
+    // -3 = saída falsa
+    int labirinto[N][N] =
+    {
+        {0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
+        {1,0,0,0,1,0,0,0,0,1,1,0,0,0,1,0,0,0,0,1},
+        {1,1,1,0,1,0,1,1,0,1,-2,0,1,0,1,0,1,1,0,1},
+        {1,0,0,0,1,0,1,-2,0,0,0,0,1,0,0,0,1,0,0,1},
+        {1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,1},
+        {1,0,0,0,0,0,0,0,-2,0,1,0,0,0,1,0,1,0,0,0},
+        {1,1,1,1,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,0},
+        {1,0,0,0,0,0,1,0,1,0,0,0,1,0,1,0,0,0,1,0},
+        {1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,0,1,0},
+        {1,0,1,-2,0,0,1,0,0,0,1,0,0,0,0,-2,1,0,1,0},
+        {1,0,1,1,1,0,1,1,1,0,1,1,1,1,0,1,1,0,1,0},
+        {1,0,0,0,1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0},
+        {1,1,1,0,1,1,1,0,1,1,1,-2,0,1,1,1,1,0,1,0},
+        {1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0},
+        {1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,1,1},
+        {1,0,1,0,0,0,0,0,1,0,1,0,1,-2,1,0,0,0,0,-3},
+        {1,0,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,1,0,1},
+        {1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,1,0,1},
+        {1,1,1,1,1,0,1,0,1,1,1,1,1,1,1,1,0,1,0,1},
+        {1,1,1,1,1,0,0,0,0,0,0,-2,0,0,0,0,0,0,0,-1}
+    };
 
-
+    // Posição inicial do jogador
     int x = 0, y = 0;
+
     char comando;
     int jogando = 1;
+
     int movimentos = 0;
     int pontos = 100;
 
+    // LOOP PRINCIPAL DO JOGO
     while (jogando)
     {
-        system("cls");
+        system("cls"); // limpa tela
+
         mostrarInfo(movimentos, pontos, x, y);
         mostrarLabirinto(labirinto, x, y);
 
-        // Verifica vitória
+        // VERIFICA SE CHEGOU NA SAÍDA
         if (labirinto[x][y] == -1)
         {
-            SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), COR_SAIDA);
             printf("\n Parabens! Voce encontrou a saida! \n");
-            SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), COR_TEXTO);
             printf("Total de movimentos: %d\n", movimentos);
             printf("Pontuacao final: %d\n", pontos);
 
-            // Vitória
             tocarSom(3);
+
             if (pontos >= 150)
             {
                 printf("\n VITORIA PERFEITA! \n");
@@ -198,21 +269,25 @@ int labirinto[N][N] =
             }
             break;
         }
-        if (labirinto[x][y] == -3)
-{
-    printf("\n Voce encontrou uma FALSA saída!\n");
-    tocarSom(5);
-    pontos = 0;
-    break;
-}
 
+        // SAÍDA FALSA
+        if (labirinto[x][y] == -3)
+        {
+            printf("\n Voce encontrou uma FALSA saída!\n");
+            tocarSom(5);
+            pontos = 0;
+            break;
+        }
+
+        // Entrada do jogador
         printf("\nDigite seu movimento (W/A/S/D): ");
         scanf(" %c", &comando);
         comando = toupper(comando);
 
         int novoX = x, novoY = y;
 
-        if      (comando == 'W') novoX--;
+        // Define direção
+        if (comando == 'W') novoX--;
         else if (comando == 'S') novoX++;
         else if (comando == 'A') novoY--;
         else if (comando == 'D') novoY++;
@@ -223,6 +298,7 @@ int labirinto[N][N] =
             continue;
         }
 
+        // Valida movimento
         int resultado = validarMovimento(labirinto, novoX, novoY);
 
         if (resultado == 1)
@@ -251,6 +327,7 @@ int labirinto[N][N] =
             Sleep(500);
         }
 
+        // Impede pontuação negativa
         if (pontos < 0) pontos = 0;
     }
 
